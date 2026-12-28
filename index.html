@@ -296,6 +296,9 @@ button.toggle{padding:0;display:block}
 .sc-tbl td{padding:6px 10px;text-align:right;font-size:10px;color:var(--k2);font-family:var(--mono)}
 .sc-tbl td:first-child{text-align:left;font-family:var(--sans);color:var(--ink)}
 .sc-tbl .star{color:var(--green)}
+.hypo-tbl tr{cursor:default}
+.hypo-tbl tr:hover{background:transparent}
+.hypo-tbl tr.active:hover{background:var(--greenl)}
 td.heat-0{background:rgba(34,197,94,.15)!important}
 td.heat-1{background:rgba(34,197,94,.08)!important}
 td.heat-2{background:transparent!important}
@@ -447,10 +450,9 @@ html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 48px + 2*var(
           </div>
           <div class="input-group" id="grp-hypo">
             <div class="ig-label"><span class="ig-dot hypo"></span>Hypochlorite</div>
-            <div class="field-row"><div class="field-meta"><strong>g/L de chlore actif</strong><span>125–180 g/L</span></div><div class="field-ctrl"><input type="number" id="con" value="168" min="100" max="180" step="1"><span class="field-unit">g/L</span></div></div>
-            <div class="slider-row"><input type="range" id="con-s" min="100" max="180" step="1" value="168"></div>
-            <div class="field-row"><div class="field-meta"><strong>NaOH Dilution to Columns</strong><span>Keep below 22%</span></div><div class="field-ctrl"><input type="number" id="dil" value="19" min="15" max="22" step="0.5"><span class="field-unit">%</span></div></div>
-            <div class="field-row"><div class="field-meta"><strong>Caustic Excess in Product</strong><span>2–4 g/L</span></div><div class="field-ctrl"><input type="number" id="exs" value="6" min="0" max="15" step="0.5"><span class="field-unit">g/L</span></div></div>
+            <div class="field-row"><div class="field-meta"><strong>g/L de chlore actif</strong><span>Derived from dilution · 125–180 g/L</span></div><div class="field-ctrl"><input type="number" id="con" value="168" min="125" max="180" step="1" readonly style="opacity:.75;cursor:default"><span class="field-unit">g/L</span></div></div>
+            <div class="field-row"><div class="field-meta"><strong>NaOH Dilution to Columns</strong><span>Manual table: 14.35–20.34%</span></div><div class="field-ctrl"><input type="number" id="dil" value="19" min="15" max="22" step="0.5"><span class="field-unit">%</span></div></div>
+            <div class="field-row"><div class="field-meta"><strong>Caustic Excess in Product</strong><span>Manual: 0.16–0.17 %w/w ≈ 2 g/L</span></div><div class="field-ctrl"><input type="number" id="exs" value="2" min="0" max="5" step="0.5"><span class="field-unit">g/L</span></div></div>
           </div>
           <div class="input-group hcl-off" id="grp-hcl">
             <div class="ig-label"><span class="ig-dot hcl"></span>HCl Unit</div>
@@ -488,6 +490,7 @@ html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 48px + 2*var(
             <div class="field-row"><div class="field-meta"><strong>Brine Inlet Conc.</strong><span>Saturated brine</span></div><div class="field-ctrl"><input type="number" id="brine-in" value="300" min="200" max="320" step="5"><span class="field-unit">g/L</span></div></div>
             <div class="field-row"><div class="field-meta"><strong>Spent Brine Conc.</strong><span>After electrolysis</span></div><div class="field-ctrl"><input type="number" id="brine-out" value="210" min="150" max="300" step="5"><span class="field-unit">g/L</span></div></div>
             <div class="field-row"><div class="field-meta"><strong>Brine Flow / Cell</strong><span>Manual: 6.72 m³/h total</span></div><div class="field-ctrl"><input type="number" id="brine-q" value="3.5" min="1" max="15" step="0.1"><span class="field-unit">L/min</span></div></div>
+            <div class="field-row"><div class="field-meta"><strong>H₂O Transport / Na⁺</strong><span>Membrane drag · 3–4 typical</span></div><div class="field-ctrl"><input type="number" id="n-h2o" value="3" min="2" max="5" step="0.1"><span class="field-unit">mol</span></div></div>
           </div>
           <div class="input-group">
             <div class="ig-label">Catholyte Flow</div>
@@ -685,6 +688,17 @@ html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 48px + 2*var(
           </div>
         </div>
       </div>
+      <div class="card" style="margin-top:12px">
+        <div class="card-head"><div class="card-icon" style="background:var(--greenl);color:var(--green)"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div><div class="card-title">Hypochlorite Production — Manual Balance</div></div>
+        <div style="padding:16px">
+          <div class="bal-m3" id="hypo-basis" style="margin:0 0 10px">—</div>
+          <div class="sc-wrap"><table class="sc-tbl hypo-tbl">
+            <thead><tr><th>g/L Cl₂</th><th>NaOH %w/w</th><th>ρ caustic</th><th>Caustic m³/h</th><th>NaOCl %w/w</th><th>Cl₂ %w/w</th><th>ρ product</th><th>NaClO kg/h</th><th>NaOCl m³/h</th><th>Excess g/L</th></tr></thead>
+            <tbody id="hypo-tbl"></tbody>
+          </table></div>
+          <div class="bal-m3" id="hypo-note">—</div>
+        </div>
+      </div>
       <div class="flow-detail">
         <div class="fd-card">
           <div class="fd-title">Brine (Anolyte) Flow</div>
@@ -705,8 +719,34 @@ html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 48px + 2*var(
           <div class="fd-row"><span class="fd-l">Current density</span><span class="fd-v" id="fc-j">— kA/m²</span></div>
         </div>
       </div>
+      <div class="card" style="margin-top:12px">
+        <div class="card-head"><div class="card-icon" style="background:var(--teall);color:var(--teal)"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/></svg></div><div class="card-title">NaCl ⇄ NaOH Flow Matching</div></div>
+        <div style="padding:16px">
+          <div class="flow-detail" style="margin-top:0">
+            <div class="fd-card">
+              <div class="fd-title">Per Tonne NaOH — stoichiometric</div>
+              <div class="fd-row"><span class="fd-l">NaCl consumed</span><span class="fd-v" id="fm-nacl-t">— t/t</span></div>
+              <div class="fd-row"><span class="fd-l">Cl₂ co-produced</span><span class="fd-v" id="fm-cl2-t">— t/t</span></div>
+              <div class="fd-row"><span class="fd-l">H₂ co-produced</span><span class="fd-v" id="fm-h2-t">— t/t</span></div>
+              <div class="fd-row"><span class="fd-l">H₂O decomposed</span><span class="fd-v" id="fm-h2o-t">— t/t</span></div>
+              <div class="fd-row"><span class="fd-l">Brine feed (C<sub>in</sub>→C<sub>out</sub>)</span><span class="fd-v" id="fm-brine-t">— m³/t</span></div>
+              <div class="fd-row"><span class="fd-l">DM water make-up</span><span class="fd-v" id="fm-dmw-t">— m³/t</span></div>
+            </div>
+            <div class="fd-card">
+              <div class="fd-title">Matching Flows — current point</div>
+              <div class="fd-row"><span class="fd-l">NaOH 100%</span><span class="fd-v" id="fm-naoh">— kg/h</span></div>
+              <div class="fd-row"><span class="fd-l">NaCl consumed</span><span class="fd-v" id="fm-nacl">— kg/h</span></div>
+              <div class="fd-row"><span class="fd-l">Brine feed Q</span><span class="fd-v" id="fm-brine">— m³/h</span></div>
+              <div class="fd-row"><span class="fd-l">Catholyte 32% Q</span><span class="fd-v" id="fm-cat">— m³/h</span></div>
+              <div class="fd-row"><span class="fd-l">Brine : caustic</span><span class="fd-v" id="fm-ratio">— : 1</span></div>
+              <div class="fd-row"><span class="fd-l">Per cell — brine / caustic</span><span class="fd-v" id="fm-cell">— / — L/min</span></div>
+            </div>
+          </div>
+          <div class="bal-m3" id="fm-note">2 NaCl + 2 H₂O → Cl₂ + H₂ + 2 NaOH · ratios are fixed by chemistry; CE changes rates, not ratios.</div>
+        </div>
+      </div>
       <div class="formula-hint">
-        <strong>Formulas:</strong> j = I / A<sub>cell</sub> · Q<sub>brine</sub> = (NaCl_cons − C<sub>out</sub>×W<sub>tr</sub>) / ΔC · Q<sub>cat</sub> = cat_q × (I/16.2) × N × 60/1000 · m<sub>NaOH</sub> = N × I × 1.493 × CE
+        <strong>Formulas:</strong> j = I / A<sub>cell</sub> · Q<sub>brine</sub> = (NaCl_cons − C<sub>out</sub>×W<sub>tr</sub>) / ΔC · Q<sub>cat</sub> = cat_q × (I/16.2) × N × 60/1000 · m<sub>NaOH</sub> = N × I × 1.493 × CE · g/L = 9.184 × dil% − 6.87 (manual table)
       </div>
     <!-- ══════ CE VERIFICATION (from NaOCl produced) ══════ -->
     <div class="card" style="margin-top:16px">
@@ -771,6 +811,23 @@ const CL2_DENSITY=M_CL2/22.4, HCL_UNIT_MAX_NM3=110, H2_CL2_RATIO=122/110, DMW_PE
 const NUBERG_TABLE=[{cl2_nm3:55,h2_nm3:61,dmw:380,hcl_tj:12},{cl2_nm3:68,h2_nm3:76,dmw:475,hcl_tj:15},{cl2_nm3:82,h2_nm3:91,dmw:570,hcl_tj:18},{cl2_nm3:96,h2_nm3:106,dmw:665,hcl_tj:21},{cl2_nm3:110,h2_nm3:122,dmw:760,hcl_tj:23}];
 const V_REV=2.12;
 const VALVE_CV_MAX_H2=33.3, VALVE_CV_MAX_CL2=225.4, VALVE_R=50;
+
+// ── Hypochlorite balance — NAC 4295-G-MAN-0001 Rev A, feuille 56 "Balance de production" ──
+// Caustic feed %w/w is tied to product strength by the manual table (linear fit, R²>0.999):
+//   g/L = 9.184 · dil% − 6.87   (14.35% → 125 g/L … 20.34% → 180 g/L)
+const HYPO_FIT_M=9.184, HYPO_FIT_B=-6.87, HYPO_MIN=125, HYPO_MAX=180;
+const HYPO_CL2_BASE=2695; // kg/h Cl₂ per reactor on the manual basis (130 cells, 144 STPD)
+const MANUAL_HYPO=[
+  // caustic%, rho_c, Q_m3h, NaClO_w, Cl2_w, gL, rho_p, NaClO_kgh, excess_pct
+  [14.35,1148,18.70,11.28,10.74,125,1164,2758,0.17],
+  [15.45,1160,17.18,12.04,11.47,135,1177,2758,0.17],
+  [16.54,1171,15.87,12.78,12.17,145,1191,2758,0.17],
+  [17.63,1183,14.73,13.51,12.87,155,1204,2758,0.16],
+  [18.72,1195,13.73,14.23,13.55,165,1218,2758,0.16],
+  [19.80,1206,12.85,14.92,14.21,175,1231,2758,0.16],
+  [20.34,1212,12.45,15.26,14.53,180,1238,2758,0.16]
+];
+function dilToConc(d){return Math.max(HYPO_MIN,Math.min(HYPO_MAX,HYPO_FIT_M*d+HYPO_FIT_B));}
 function gasCv(Q,MW,T,P1,P2,gamma,Z){if(Q<=0)return 0;var N9=24.6,dP=P1-P2,x=dP/P1,Fk=gamma/1.4,xT=0.7,Y=Math.max(2/3,1-x/(3*Fk*xT));return Q/(N9*P1*Y)*Math.sqrt(MW*T*Z/x);}
 function stemPct(Cv,Cvmax,R){var Cmin=Cvmax/R;if(Cv<=Cmin)return 0;if(Cv>=Cvmax)return 100;return Math.log(Cv/Cmin)/Math.log(R)*100;}
 const $=id=>document.getElementById(id);
@@ -823,7 +880,7 @@ $('themeBtn').onclick=function(){
 if(localStorage.getItem('nac-theme')==='light'){document.documentElement.setAttribute('data-theme','light');$('themeIcon').innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'}
 
 $('exportBtn').onclick=function(){
-  const I=+$('cur').value||0,N=+$('cel').value||0,CE=(+$('ce').value||0)/100,conc=+$('con').value||168;
+  const I=+$('cur').value||0,N=+$('cel').value||0,CE=(+$('ce').value||0)/100,conc=dilToConc(+$('dil').value||19);
   const sc=(I/A_I)*(N/A_N)*(CE/A_CE),cl2=A_CL2*sc,naoh=A_NAOH*sc,h2=A_H2*sc;
   const cl2_nm3=cl2/CL2_DENSITY,hclTarget_tj=window.hclOn?(+$('hcl-t').value||23):0;
   const cl2h_hcl=hclTarget_tj>0?Math.min(hclTarget_tj/HCL_TJ_PER_NM3,cl2_nm3,HCL_UNIT_MAX_NM3)*CL2_DENSITY:0;
@@ -833,12 +890,12 @@ $('exportBtn').onclick=function(){
   w.document.close();w.print();
 };
 
-[['cur','cur-s'],['cel','cel-s'],['con','con-s'],['hcl-t','hcl-t-s'],['vcell','vcell-s'],['cat-dt','cat-dt-s']].forEach(function(a){
+[['cur','cur-s'],['cel','cel-s'],['hcl-t','hcl-t-s'],['vcell','vcell-s'],['cat-dt','cat-dt-s']].forEach(function(a){
   $(a[0]).addEventListener('input',function(){$(a[1]).value=$(a[0]).value;calc()});
   $(a[1]).addEventListener('input',function(){$(a[0]).value=$(a[1]).value;calc()});
 });
-['ce','dil','exs','brine-in','brine-out','cell-area','brine-q','cat-q'].forEach(function(id){$(id).addEventListener('input',calc)});
-$('con').addEventListener('input',buildTable);
+['ce','dil','exs','brine-in','brine-out','cell-area','brine-q','cat-q','n-h2o'].forEach(function(id){$(id).addEventListener('input',calc)});
+$('dil').addEventListener('input',buildTable);
 
 function drawGauge(pct){
   const arc=$('gauge-arc'),txt=$('gauge-text');
@@ -920,7 +977,8 @@ function heatClass(v,maxV){
 }
 
 function calc(){
-  const I=+$('cur').value||0,N=+$('cel').value||0,CE=(+$('ce').value||0)/100,conc=+$('con').value||168,dil=(+$('dil').value||19)/100,exs=+$('exs').value||0;
+  const I=+$('cur').value||0,N=+$('cel').value||0,CE=(+$('ce').value||0)/100,dilPct=+$('dil').value||19,conc=dilToConc(dilPct),dil=dilPct/100,exs=+$('exs').value||0;
+  $('con').value=conc.toFixed(0);
   const hclTarget_tj=window.hclOn?(+$('hcl-t').value||23):0;
   const A_cell=+$('cell-area').value||2.7,brine_in=+$('brine-in').value||300,brine_out=+$('brine-out').value||210;
   const brine_q_ref=+$('brine-q').value||3.5,cat_q_ref=+$('cat-q').value||7.14;
@@ -930,7 +988,7 @@ function calc(){
   const j=A_cell>0?I/A_cell:0;
   const cl2_kgh=A_CL2*sc,naoh_kgh=A_NAOH*sc,h2_kgh=A_H2*sc,naoh32=naoh_kgh/0.32,cl2_nm3=cl2_kgh/CL2_DENSITY;
 
-  const n_h2o_per_na=3;
+  const n_h2o_per_na=+$('n-h2o').value||3;
   const i_amp=I*1000;
   const water_transport=N*(i_amp/96485)*18.015*n_h2o_per_na*3.6;
   const delta_conc=brine_in-brine_out;
@@ -957,6 +1015,7 @@ function calc(){
   const cl2_hypo=cl2_kgh-cl2_to_hcl_kg,naocl_lh=Math.max(0,cl2_hypo*1000/conc),valve_hypo_pct=cl2_kgh>0?(cl2_hypo/cl2_kgh*100):0;
   const naoh_rxn=cl2_hypo*(80/M_CL2),naoh_exs=naocl_lh*exs/1000,naoh_cons=naoh_rxn+naoh_exs,naoh_net=naoh_kgh-naoh_cons;
   const hgw=naoh_cons*(1/dil-1/0.32);
+  renderHypoTable(cl2_kgh,dilPct);
 
   const cl2_mtpd=cl2_kgh*24/1000;
   const capMTPD = (N>32)?23:15;
@@ -1033,6 +1092,26 @@ function calc(){
   $('fc-j').textContent=fmt(j,3)+' kA/m²';
   $('bb-cat').style.width=Math.min(100,Q_cat/15*100)+'%';
 
+  // ── NaCl ⇄ NaOH flow matching ──
+  const pT=naoh_kgh>0?1/naoh_kgh:0;                     // per kg NaOH
+  const q_cat32=naoh32/NAOH32_DENSITY;
+  const h2o_decomp=naoh_kgh*(18.015/40);
+  const dmw_kgh=(naoh32-naoh_kgh)+h2o_decomp-water_transport;
+  $('fm-nacl-t').textContent=fmt(nacl_total*pT,3)+' t/t';
+  $('fm-cl2-t').textContent=fmt(cl2_kgh*pT,3)+' t/t';
+  $('fm-h2-t').textContent=fmt(h2_kgh*pT,4)+' t/t';
+  $('fm-h2o-t').textContent=fmt(h2o_decomp*pT,3)+' t/t';
+  $('fm-brine-t').textContent=fmt(Q_brine_far*pT,1)+' m³/t';
+  $('fm-dmw-t').textContent=fmt(dmw_kgh*pT,2)+' m³/t';
+  $('fm-naoh').textContent=fmt0(naoh_kgh)+' kg/h';
+  $('fm-nacl').textContent=fmt0(nacl_total)+' kg/h';
+  $('fm-brine').textContent=fmt(Q_brine_far,2)+' m³/h';
+  $('fm-cat').textContent=fmt(q_cat32,2)+' m³/h';
+  $('fm-ratio').textContent=q_cat32>0?fmt(Q_brine_far/q_cat32,2)+' : 1':'— : 1';
+  $('fm-cell').textContent=fmt(brine_far_lmin,2)+' / '+fmt(N>0?q_cat32*1000/60/N:0,2)+' L/min';
+  $('fm-note').textContent='H₂O/Na⁺ = '+fmt(n_h2o_per_na,1)+' mol → water transport '+fmt0(water_transport)+' kg/h · '
+    +'2 NaCl + 2 H₂O → Cl₂ + H₂ + 2 NaOH · ratios are fixed by chemistry; CE changes rates, not ratios.';
+
   $('ftce').textContent=(CE*100).toFixed(1);$('ft-anchor').textContent=fmtL(naocl_lh)+' L/h NaOCl';
   const w=[];
   if(+$('dil').value<15)w.push('NaOH dilution <15% — NaCl may crystallize!');
@@ -1091,7 +1170,7 @@ function buildTable(){
   const brine_out_val=+($('brine-out')?$('brine-out').value:210)||210;
   const delta_c=brine_in_val-brine_out_val;
   KAs.forEach(function(kA){Ns.forEach(function(n){
-    const con_val=+($('con')?$('con').value:168)||168;
+    const con_val=dilToConc(+($('dil')?$('dil').value:19)||19);
     const sc=(kA/A_I)*(n/A_N),cl2=A_CL2*sc,naoh=A_NAOH*sc,h2=A_H2*sc,naocl=cl2*1000/con_val;
     const j_sc=A_cell_val>0?kA/A_cell_val:0;
     const isc=kA===11&&n===32;
@@ -1101,6 +1180,28 @@ function buildTable(){
     tr.onclick=function(){$('cur').value=$('cur-s').value=kA;$('cel').value=$('cel-s').value=n;calc()};
     tb.appendChild(tr);
   })});
+}
+
+// ── Hypochlorite manual balance table, scaled to the current Cl₂ rate ──
+function renderHypoTable(cl2_kgh,dilPct){
+  const tb=$('hypo-tbl'); if(!tb)return;
+  const f=HYPO_CL2_BASE>0?(cl2_kgh/HYPO_CL2_BASE):0;
+  const conc=dilToConc(dilPct);
+  let best=MANUAL_HYPO[0],bestD=Infinity;
+  MANUAL_HYPO.forEach(function(r){const d=Math.abs(r[5]-conc);if(d<bestD){bestD=d;best=r}});
+  let html='';
+  MANUAL_HYPO.forEach(function(r){
+    const c=r[0],rc=r[1],q=r[2],nw=r[3],cw=r[4],gl=r[5],rp=r[6],nkg=r[7],ex=r[8];
+    const qs=q*f,naocl=nkg*f;
+    const causticMass=qs*rc,prodMass=causticMass+cl2_kgh,prodVol=rp>0?prodMass/rp:0;
+    const exGL=prodVol>0?(prodMass*ex/100)/prodVol:0;
+    html+='<tr'+(r===best?' class="active"':'')+'><td>'+gl+'</td><td>'+c.toFixed(2)+'</td><td>'+rc+'</td><td>'+fmt(qs,2)+'</td><td>'+nw.toFixed(2)+'</td><td>'+cw.toFixed(2)+'</td><td>'+rp+'</td><td>'+fmt0(naocl)+'</td><td>'+fmt(prodVol,2)+'</td><td>'+fmt(exGL,1)+'</td></tr>';
+  });
+  tb.innerHTML=html;
+  const b=$('hypo-basis');
+  if(b)b.textContent='Basis: 2,695 kg/h Cl₂ per reactor (manual, 130 cells · 144 STPD) · scaled ×'+f.toFixed(3)+' to '+fmt(cl2_kgh,1)+' kg/h Cl₂';
+  const n=$('hypo-note');
+  if(n)n.textContent='Design anchor: 15 MTPD Cl₂ @ 145 g/L → 103 t/d NaOCl · 17 MTPD emergency → 120 MTPD (manual p.52). Manual excess NaOH 0.16–0.17 %w/w ≈ 2 g/L.';
 }
 
 function tick(){$('fttm').textContent=new Date().toLocaleTimeString('en-GB',{hour12:false})}
@@ -1368,7 +1469,7 @@ function pjInit(){
 ['cev-time','cev-naocl-vol','cev-naocl-conc','cev-i','cev-n'].forEach(function(id){var el=$(id);if(el)el.addEventListener('input',cevCalc)});
 buildTable();loadProdState();paintProd();pjInit();calc();pjSeedRate();
 // seed ce-verify I/N from main inputs
-$('cev-i').value=$('cur').value; $('cev-n').value=$('cel').value; $('cev-naocl-conc').value=$('con').value;
+$('cev-i').value=$('cur').value; $('cev-n').value=$('cel').value; $('cev-naocl-conc').value=dilToConc(+$('dil').value||19).toFixed(0);
 cevCalc();
 </script>
 </body>
